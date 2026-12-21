@@ -37,7 +37,7 @@ PRESETS = {
 DEFAULT_STATE = {
     "user_name": "Sri Mahalakshmi",
     "challenge_name": "Sprint Board",
-    "challenge_start_date": "2026-12-22",
+    "challenge_start_date": date.today().isoformat(),
     "challenge_days": 15,
     "linkedin_interval_days": 2,
     "streak": 0,
