@@ -145,6 +145,7 @@ HTML_TEMPLATE = """
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Space+Grotesk:wght@500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <style>
     :root {
       --bg: #FAF6F0;
@@ -340,13 +341,98 @@ HTML_TEMPLATE = """
     /* Modals */
     .modal-backdrop { display: none; position: fixed; inset: 0; background: rgba(24,24,27,0.55); backdrop-filter: blur(3px); justify-content: center; align-items: center; padding: 16px; z-index: 150; }
     .modal-card { background: var(--bg); border: 3px solid var(--ink); border-radius: 18px; box-shadow: 8px 8px 0 var(--ink); width: 100%; max-width: 440px; padding: 22px; }
-    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
-    .stat-box { background: #fff; border: 2px solid var(--ink); border-radius: 12px; padding: 12px; box-shadow: 3px 3px 0 var(--ink); text-align: center; }
-    .stat-num { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; }
-    .stat-lbl { font-size: 11px; font-weight: 700; color: var(--muted); }
     .field { margin-bottom: 12px; }
     .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; }
     .field input, .field select { width: 100%; }
+
+    /* High-Tech Spotify/LinkedIn Style Wrapped Story Deck */
+    #wrappedModal {
+      background: rgba(10, 10, 14, 0.92);
+      backdrop-filter: blur(10px);
+    }
+    .story-shell {
+      position: relative;
+      width: 100%;
+      max-width: 390px;
+      height: 620px;
+      border: 3px solid #18181B;
+      border-radius: 26px;
+      overflow: hidden;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      color: #FFFFFF;
+    }
+    .story-progress {
+      position: absolute;
+      top: 14px; left: 14px; right: 14px;
+      display: flex; gap: 6px;
+      z-index: 20;
+    }
+    .story-bar {
+      flex: 1; height: 4px;
+      background: rgba(255,255,255,0.28);
+      border-radius: 99px; overflow: hidden;
+    }
+    .story-bar-fill {
+      height: 100%; width: 0%;
+      background: #FFFFFF;
+      transition: width 0.35s ease;
+    }
+    .story-close {
+      position: absolute; top: 26px; right: 16px;
+      z-index: 25; background: rgba(0,0,0,0.45);
+      color: #fff; border: 1.5px solid rgba(255,255,255,0.4);
+      border-radius: 99px; width: 32px; height: 32px;
+      font-weight: 800; cursor: pointer;
+    }
+    .story-slide {
+      display: none;
+      flex: 1;
+      padding: 58px 26px 80px;
+      flex-direction: column;
+      justify-content: center;
+      animation: slideFade 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .story-slide.active { display: flex; }
+    @keyframes slideFade {
+      from { opacity: 0; transform: translateY(18px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .s-bg-1 { background: linear-gradient(155deg, #0F172A 0%, #312E81 55%, #FF5A5F 100%); }
+    .s-bg-2 { background: linear-gradient(155deg, #064E3B 0%, #0F766E 55%, #2DD4BF 100%); }
+    .s-bg-3 { background: linear-gradient(155deg, #1E1B4B 0%, #6D28D9 60%, #EC4899 100%); }
+    .s-bg-4 { background: linear-gradient(155deg, #7C2D12 0%, #EA580C 50%, #FBBF24 100%); color: #18181B; }
+    .s-bg-5 { background: #FAF6F0; color: #18181B; }
+
+    .story-kicker {
+      font-size: 11px; font-weight: 800; letter-spacing: 2px;
+      text-transform: uppercase; opacity: 0.85; margin-bottom: 10px;
+    }
+    .story-hero {
+      font-family: 'Syne', sans-serif;
+      font-size: 46px; font-weight: 800; line-height: 1.02; margin: 0 0 12px;
+    }
+    .story-big-num {
+      font-family: 'Syne', sans-serif;
+      font-size: 72px; font-weight: 800; line-height: 1;
+    }
+    .cat-row { margin-bottom: 14px; }
+    .cat-meta { display: flex; justify-content: space-between; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+    .cat-track { height: 14px; background: rgba(255,255,255,0.2); border-radius: 99px; overflow: hidden; }
+    .cat-fill { height: 100%; background: #FBBF24; border-radius: 99px; transition: width 0.6s ease; }
+
+    .story-nav {
+      position: absolute; bottom: 18px; left: 18px; right: 18px;
+      display: flex; justify-content: space-between; gap: 10px; z-index: 25;
+    }
+    .poster-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0;
+    }
+    .poster-box {
+      background: #fff; border: 2px solid #18181B; border-radius: 12px;
+      padding: 12px; box-shadow: 3px 3px 0 #18181B; text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -437,7 +523,7 @@ HTML_TEMPLATE = """
       <div id="tourText"></div>
       <div class="tour-btns">
         <button class="btn btn-white btn-sm" onclick="endTour()">Skip</button>
-        <span id="tourStepCount" style="font-size:11px; font-weight:700; color:#64748B;">1/6</span>
+        <span id="tourStepCount" style="font-size:11px; font-weight:700; color:#64748B;">1/7</span>
         <button class="btn btn-dark btn-sm" id="tourNextBtn" onclick="nextTourStep()">Next →</button>
       </div>
     </div>
@@ -477,24 +563,71 @@ HTML_TEMPLATE = """
     </div>
   </div>
 
-  <!-- Wrapped Scorecard Modal -->
-  <div class="modal-backdrop" id="wrappedModal" onclick="if(event.target.id==='wrappedModal')this.style.display='none'">
-    <div class="modal-card" id="wrappedCapture" style="text-align:center;" onclick="event.stopPropagation()">
-      <div style="font-size:11px; font-weight:800; letter-spacing:1.2px; color:var(--coral);" id="wBadge">SPRINT RECEIPT</div>
-      <h2 style="font-family:'Syne',sans-serif; font-size:28px; margin:4px 0;" id="wUserTitle">Your Wrapped</h2>
-      <div style="font-size:12px; color:var(--muted); font-weight:700;" id="wSubtitle"></div>
+  <!-- High-Tech Spotify/LinkedIn Style Wrapped Modal -->
+  <div class="modal-backdrop" id="wrappedModal" onclick="if(event.target.id==='wrappedModal')closeWrapped()">
+    <div class="story-shell" id="wrappedCapture" onclick="event.stopPropagation()">
+      <div class="story-progress">
+        <div class="story-bar"><div class="story-bar-fill" id="sb0"></div></div>
+        <div class="story-bar"><div class="story-bar-fill" id="sb1"></div></div>
+        <div class="story-bar"><div class="story-bar-fill" id="sb2"></div></div>
+        <div class="story-bar"><div class="story-bar-fill" id="sb3"></div></div>
+        <div class="story-bar"><div class="story-bar-fill" id="sb4"></div></div>
+      </div>
+      <button class="story-close" onclick="closeWrapped()">✕</button>
 
-      <div class="stat-grid">
-        <div class="stat-box"><div class="stat-num" id="wTasks">0</div><div class="stat-lbl">Tasks Done</div></div>
-        <div class="stat-box"><div class="stat-num" id="wHours">0h</div><div class="stat-lbl">Focus Time</div></div>
-        <div class="stat-box"><div class="stat-num" id="wDays">0/15</div><div class="stat-lbl">Active Days</div></div>
-        <div class="stat-box"><div class="stat-num" id="wTopCat">—</div><div class="stat-lbl">Top Focus</div></div>
+      <!-- Slide 1: Intro -->
+      <div class="story-slide s-bg-1 active" data-slide="0">
+        <div class="story-kicker" id="wS1Badge">SPRINT WRAPPED</div>
+        <h2 class="story-hero">You actually<br>showed up.</h2>
+        <div style="font-size:15px; opacity:0.9; font-weight:600;" id="wS1Meta"></div>
       </div>
 
-      <div id="wVerdict" style="font-size:14px; font-weight:700; margin-bottom:14px;"></div>
-      <div style="display:flex; gap:8px; justify-content:center;">
-        <button class="btn btn-coral" onclick="downloadWrappedPng()">📸 Download PNG</button>
-        <button class="btn btn-dark" onclick="document.getElementById('wrappedModal').style.display='none'">Close</button>
+      <!-- Slide 2: Hours & Active Days -->
+      <div class="story-slide s-bg-2" data-slide="1">
+        <div class="story-kicker">TOTAL FOCUS LOGGED</div>
+        <div class="story-big-num" id="wS2Hours">0h</div>
+        <div style="font-size:16px; font-weight:700; margin:8px 0 24px;" id="wS2Tasks">0 tasks crushed</div>
+        <div style="background:rgba(0,0,0,0.22); border-radius:16px; padding:16px;">
+          <div style="font-size:12px; opacity:0.85; font-weight:700;">CONSISTENCY SCORE</div>
+          <div style="font-family:'Syne',sans-serif; font-size:38px; font-weight:800;" id="wS2Pct">0%</div>
+          <div style="font-size:13px;" id="wS2Days">0/15 active days</div>
+        </div>
+      </div>
+
+      <!-- Slide 3: Top Categories -->
+      <div class="story-slide s-bg-3" data-slide="2">
+        <div class="story-kicker">YOUR TOP OBSESSION</div>
+        <h2 class="story-hero" style="font-size:36px;" id="wS3Top">—</h2>
+        <div id="wS3Bars" style="margin-top:16px;"></div>
+      </div>
+
+      <!-- Slide 4: Persona -->
+      <div class="story-slide s-bg-4" data-slide="3">
+        <div class="story-kicker" style="color:#18181B;">YOUR SPRINT PERSONA</div>
+        <h2 class="story-hero" style="font-size:38px;" id="wS4Persona">THE BUILDER</h2>
+        <div style="font-size:17px; font-weight:700; line-height:1.4;" id="wS4Desc"></div>
+      </div>
+
+      <!-- Slide 5: Shareable Official Poster -->
+      <div class="story-slide s-bg-5" data-slide="4" id="posterSlide">
+        <div style="text-align:center;">
+          <span style="background:#FF5A5F; color:#fff; font-size:10px; font-weight:800; padding:4px 10px; border-radius:99px; border:2px solid #18181B;" id="wS5Tag">OFFICIAL SPRINT RECEIPT</span>
+          <h2 style="font-family:'Syne',sans-serif; font-size:26px; margin:10px 0 2px;" id="wS5User">Wrapped</h2>
+          <div style="font-size:12px; color:#64748B; font-weight:700;" id="wS5Dates"></div>
+        </div>
+        <div class="poster-grid">
+          <div class="poster-box"><div style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="wS5Tasks">0</div><div style="font-size:11px; font-weight:700; color:#64748B;">TASKS</div></div>
+          <div class="poster-box"><div style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="wS5Hours">0h</div><div style="font-size:11px; font-weight:700; color:#64748B;">FOCUS</div></div>
+          <div class="poster-box"><div style="font-family:'Syne',sans-serif; font-size:26px; font-weight:800;" id="wS5Pct">0%</div><div style="font-size:11px; font-weight:700; color:#64748B;">CONSISTENCY</div></div>
+          <div class="poster-box"><div style="font-family:'Syne',sans-serif; font-size:20px; font-weight:800;" id="wS5Top">—</div><div style="font-size:11px; font-weight:700; color:#64748B;">TOP FOCUS</div></div>
+        </div>
+        <div style="background:#FBBF24; border:2px solid #18181B; border-radius:12px; padding:10px; text-align:center; font-weight:800; font-size:14px; box-shadow:3px 3px 0 #18181B;" id="wS5Persona"></div>
+        <button class="btn btn-coral" style="width:100%; margin-top:16px;" onclick="downloadWrappedPng()">📸 Download Shareable Poster (PNG)</button>
+      </div>
+
+      <div class="story-nav" id="storyNav">
+        <button class="btn btn-white btn-sm" onclick="moveWrappedSlide(-1)">← Back</button>
+        <button class="btn btn-amber btn-sm" id="wNextBtn" onclick="moveWrappedSlide(1)">Next →</button>
       </div>
     </div>
   </div>
@@ -507,7 +640,7 @@ HTML_TEMPLATE = """
     const TOUR_STEPS = [
       { id: 'streakBadge', title: 'Live Streak Counter 🔥', text: 'Every day you finish at least 1 task, your streak increments and syncs straight to your Desktop Buddy!' },
       { id: 'shieldBtn', title: '1 Rest Day Shield 🛡️', text: 'Exam or sick day? Use this once to protect your streak guilt-free.' },
-      { id: 'wrappedBtn', title: 'Locked Wrapped 🎁', text: 'Stays locked until your final sprint day, then unlocks a downloadable PNG receipt!' },
+      { id: 'wrappedBtn', title: 'Locked Wrapped 🎁', text: 'Stays locked until your final sprint day, then unlocks a Spotify-style Wrapped story & PNG poster!' },
       { id: 'presetCard', title: '1-Click Student Packs ⚡', text: 'Don’t waste time typing. Load Placements, Exams, or Project tasks in one click.' },
       { id: 'dayGridCard', title: 'Clickable Day Log Grid', text: 'Click any box to inspect what tasks & notes you completed on that day.' },
       { id: 'linkedinCard', title: '2-Day LinkedIn Draft ✍️', text: 'Auto-writes your update from real completed tasks & notes. Just copy & post!' },
@@ -567,7 +700,6 @@ HTML_TEMPLATE = """
         bubble.style.left = `${bx}px`;
         bubble.style.top = `${by}px`;
 
-        // Draw animated curved doodle arrow from bubble -> target
         const svg = document.getElementById('tourSvg');
         const sx = bx + 135;
         const sy = by < rect.top ? by + bubble.offsetHeight : by;
@@ -576,7 +708,6 @@ HTML_TEMPLATE = """
         const cx = (sx + ex) / 2 + (sx < ex ? -45 : 45);
         const cy = (sy + ey) / 2;
 
-        // Arrow head
         const angle = Math.atan2(ey - cy, ex - cx);
         const hl = 12;
         const ax1 = ex - hl * Math.cos(angle - Math.PI / 6);
@@ -810,6 +941,32 @@ HTML_TEMPLATE = """
       fetchState();
     }
 
+    // High-Tech Wrapped Story Deck JS
+    let wSlide = 0;
+
+    function showWrappedSlide(idx) {
+      wSlide = Math.max(0, Math.min(4, idx));
+      document.querySelectorAll('.story-slide').forEach((el, i) => {
+        el.classList.toggle('active', i === wSlide);
+      });
+      for (let i = 0; i < 5; i++) {
+        document.getElementById(`sb${i}`).style.width = i <= wSlide ? '100%' : '0%';
+      }
+      document.getElementById('wNextBtn').innerText = wSlide === 4 ? 'Done' : 'Next →';
+      if (wSlide === 4 && typeof confetti === 'function') {
+        confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+      }
+    }
+
+    function moveWrappedSlide(dir) {
+      if (dir === 1 && wSlide === 4) { closeWrapped(); return; }
+      showWrappedSlide(wSlide + dir);
+    }
+
+    function closeWrapped() {
+      document.getElementById('wrappedModal').style.display = 'none';
+    }
+
     async function handleWrappedClick() {
       const res = await fetch('/api/wrapped');
       const w = await res.json();
@@ -817,21 +974,41 @@ HTML_TEMPLATE = """
         showToast(`🔒 Unlocks on Day ${w.challenge_days}! ${w.days_left} day(s) left.`);
         return;
       }
-      document.getElementById('wBadge').innerText = `${w.challenge_days}-DAY SPRINT RECEIPT`;
-      document.getElementById('wUserTitle').innerText = `${w.user_name}'s Wrapped`;
-      document.getElementById('wSubtitle').innerText = `${w.start_date} → ${w.end_date}`;
-      document.getElementById('wTasks').innerText = w.total_tasks_done;
-      document.getElementById('wHours').innerText = `${w.total_hours}h`;
-      document.getElementById('wDays').innerText = `${w.active_days}/${w.challenge_days}`;
-      document.getElementById('wTopCat').innerText = w.top_category;
-      document.getElementById('wVerdict').innerText = w.verdict;
+      document.getElementById('wS1Badge').innerText = `${w.challenge_days}-DAY ${w.challenge_name.toUpperCase()} WRAPPED`;
+      document.getElementById('wS1Meta').innerText = `${w.user_name} • ${w.start_date} → ${w.end_date}`;
+      document.getElementById('wS2Hours').innerText = `${w.total_hours}h`;
+      document.getElementById('wS2Tasks').innerText = `${w.total_tasks_done} tasks crushed`;
+      document.getElementById('wS2Pct').innerText = `${w.consistency_pct}%`;
+      document.getElementById('wS2Days').innerText = `${w.active_days}/${w.challenge_days} active days`;
+      document.getElementById('wS3Top').innerText = w.top_category;
+
+      document.getElementById('wS3Bars').innerHTML = (w.cat_breakdown || []).map(c => `
+        <div class="cat-row">
+          <div class="cat-meta"><span>${c.name}</span><span>${c.pct}% (${c.count})</span></div>
+          <div class="cat-track"><div class="cat-fill" style="width:${c.pct}%"></div></div>
+        </div>
+      `).join('');
+
+      document.getElementById('wS4Persona').innerText = w.persona;
+      document.getElementById('wS4Desc').innerText = w.persona_desc;
+
+      document.getElementById('wS5Tag').innerText = `${w.challenge_days}-DAY WRAPPED RECEIPT`;
+      document.getElementById('wS5User').innerText = `${w.user_name}'s Sprint`;
+      document.getElementById('wS5Dates').innerText = `${w.start_date} → ${w.end_date}`;
+      document.getElementById('wS5Tasks').innerText = w.total_tasks_done;
+      document.getElementById('wS5Hours').innerText = `${w.total_hours}h`;
+      document.getElementById('wS5Pct').innerText = `${w.consistency_pct}%`;
+      document.getElementById('wS5Top').innerText = w.top_category;
+      document.getElementById('wS5Persona').innerText = w.persona;
+
       document.getElementById('wrappedModal').style.display = 'flex';
+      showWrappedSlide(0);
     }
 
     function downloadWrappedPng() {
-      html2canvas(document.getElementById('wrappedCapture'), { scale: 2 }).then(canvas => {
+      html2canvas(document.getElementById('posterSlide'), { scale: 2 }).then(canvas => {
         const link = document.createElement('a');
-        link.download = 'sprint-wrapped-receipt.png';
+        link.download = 'sprint-wrapped-poster.png';
         link.href = canvas.toDataURL('image/png');
         link.click();
       });
@@ -948,29 +1125,46 @@ def get_wrapped():
     total_tasks = sum(h.get("done", 0) for h in history.values())
     total_mins = sum(h.get("mins_total", 0) for h in history.values())
     active_days = sum(1 for h in history.values() if h.get("done", 0) > 0)
+    consistency_pct = round((active_days / max(1, challenge_days)) * 100)
 
     cat_counts = {}
     for h in history.values():
         for t in h.get("completed_tasks", []):
-            cat_counts[t["category"]] = cat_counts.get(t["category"], 0) + 1
-    top_category = max(cat_counts, key=cat_counts.get) if cat_counts else "—"
+            c = t.get("category", "General")
+            cat_counts[c] = cat_counts.get(c, 0) + 1
 
-    verdict = (
-        f"Beast mode! You crushed this {challenge_days}-day sprint 🔥"
-        if active_days >= int(challenge_days * 0.8)
-        else "Solid sprint! Keep building the habit 💪"
-    )
+    sorted_cats = sorted(cat_counts.items(), key=lambda x: x[1], reverse=True)
+    top_category = sorted_cats[0][0] if sorted_cats else "General"
+    cat_breakdown = [
+        {"name": k, "count": v, "pct": round((v / max(1, total_tasks)) * 100)}
+        for k, v in sorted_cats[:4]
+    ]
+
+    if top_category == "Project":
+        persona, persona_desc = "THE BUILDER 🛠️", "You turned ideas into shipped features."
+    elif top_category == "DSA":
+        persona, persona_desc = "THE ALGO GRINDER ⚡", "Problem after problem. Pure focus."
+    elif consistency_pct >= 80:
+        persona, persona_desc = "CONSISTENCY MACHINE 🔥", "You showed up even on the hard days."
+    else:
+        persona, persona_desc = "THE COMEBACK KID 🚀", "Progress over perfection. Always moving."
+
     return jsonify({
         "unlocked": True,
         "challenge_days": challenge_days,
-        "user_name": data["user_name"],
+        "challenge_name": data.get("challenge_name", "Sprint Board"),
+        "user_name": data.get("user_name", "Builder"),
         "start_date": start_d.isoformat(),
         "end_date": end_d.isoformat(),
         "total_tasks_done": total_tasks,
         "total_hours": round(total_mins / 60, 1),
         "active_days": active_days,
+        "consistency_pct": consistency_pct,
+        "streak": int(data.get("streak", 0)),
         "top_category": top_category,
-        "verdict": verdict,
+        "cat_breakdown": cat_breakdown,
+        "persona": persona,
+        "persona_desc": persona_desc,
     })
 
 
