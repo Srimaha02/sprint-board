@@ -1,8 +1,8 @@
 import os
 import json
-import time
 import ctypes
 import webbrowser
+import urllib.request
 import tkinter as tk
 from datetime import datetime, date
 from PIL import Image, ImageTk, ImageSequence
@@ -21,7 +21,8 @@ except ImportError:
 
 STATE_FILE = "streak_data.json"
 ASSETS_DIR = "assets"
-DASHBOARD_URL = "http://127.0.0.1:5050"
+DASHBOARD_URL = "https://sprint-board-efwn.onrender.com"
+API_URL = f"{DASHBOARD_URL}/api/state"
 DISTRACTION_APPS = ("youtube", "instagram", "netflix", "reels", "shorts")
 
 # Matching Sprint Board Neo-Brutalist Palette
@@ -47,7 +48,7 @@ class StreakBuddyWidget:
         y = sh - h - 68
         self.root.geometry(f"{w}x{h}+{x}+{y}")
 
-        # Offset hard shadow wrapper (pure Tkinter trick!)
+        # Offset hard shadow wrapper
         self.card = tk.Frame(
             self.root,
             bg=BG_CREAM,
@@ -101,7 +102,7 @@ class StreakBuddyWidget:
         # Status message bar
         self.msg_label = tk.Label(
             self.card,
-            text="Loading Sprint Buddy...",
+            text="Syncing with Render...",
             bg=BG_CREAM,
             fg=INK,
             font=("Segoe UI", 9, "bold"),
@@ -136,14 +137,15 @@ class StreakBuddyWidget:
             widget.bind("<Button-3>", self.show_menu)
 
         self.menu = tk.Menu(self.root, tearoff=0)
-        self.menu.add_command(label="Open Sprint Board", command=lambda: webbrowser.open(DASHBOARD_URL))
+        self.menu.add_command(label="Open Sprint Board (Render)", command=lambda: webbrowser.open(DASHBOARD_URL))
+        self.menu.add_command(label="Open Local Board (5050)", command=lambda: webbrowser.open("http://127.0.0.1:5050"))
         self.menu.add_separator()
         self.menu.add_command(label="Close Widget", command=self.root.destroy)
 
         self.pin_to_desktop()
         self.load_gif("happy")
         self.animate()
-        self.sync_from_file()
+        self.sync_from_source()
         self.root.mainloop()
 
     def pin_to_desktop(self):
@@ -204,14 +206,21 @@ class StreakBuddyWidget:
             self.frame_idx = (self.frame_idx + 1) % len(self.frames)
         self.root.after(90, self.animate)
 
-    def sync_from_file(self):
+    def sync_from_source(self):
+        data = None
+        # 1. Try live Render API first
         try:
-            with open(STATE_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
+            with urllib.request.urlopen(API_URL, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
         except Exception:
-            self.msg_label.configure(text="Start app.py to sync!")
-            self.root.after(3000, self.sync_from_file)
-            return
+            # 2. Fallback to local streak_data.json if offline or Render is sleeping
+            try:
+                with open(STATE_FILE, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+            except Exception:
+                self.msg_label.configure(text="Check internet / Render link!")
+                self.root.after(4000, self.sync_from_source)
+                return
 
         streak = int(data.get("streak", 0))
         day_word = "Day" if streak == 1 else "Days"
@@ -281,7 +290,7 @@ class StreakBuddyWidget:
             self.play_audio(new_mood)
         self.last_alert_key = alert_key
 
-        self.root.after(3000, self.sync_from_file)
+        self.root.after(4000, self.sync_from_source)
 
 
 if __name__ == "__main__":
