@@ -467,7 +467,7 @@ HTML_TEMPLATE = """
       <div class="card" id="dayGridCard">
         <div class="card-head">
           <h3 class="card-title" id="dayLabel">Day 1 of 15</h3>
-          <span id="dateRangeLabel" style="font-size:12px; font-weight:700; color:var(--muted);">Dec 21 → Jan 4</span>
+          <span id="dateRangeLabel" style="font-size:12px; font-weight:700; color:var(--muted);">—</span>
         </div>
         <div class="bar-bg"><div class="bar-fill" id="progressBar" style="width: 6%;"></div></div>
         <div class="dots" id="dayDots"></div>
@@ -637,6 +637,12 @@ HTML_TEMPLATE = """
   <script>
     let cachedState = null;
 
+    function saveLocal(data) {
+      try {
+        localStorage.setItem('sprint_board_data', JSON.stringify(data));
+      } catch (e) {}
+    }
+
     const TOUR_STEPS = [
       { id: 'streakBadge', title: 'Live Streak Counter 🔥', text: 'Every day you finish at least 1 task, your streak increments and syncs straight to your Desktop Buddy!' },
       { id: 'shieldBtn', title: '1 Rest Day Shield 🛡️', text: 'Exam or sick day? Use this once to protect your streak guilt-free.' },
@@ -741,10 +747,23 @@ HTML_TEMPLATE = """
       return new Date(d - tzOffset).toISOString().split('T')[0];
     }
 
-    async function fetchState() {
+    async function fetchState(isInitial = false) {
+      if (isInitial) {
+        const saved = localStorage.getItem('sprint_board_data');
+        if (saved) {
+          try {
+            await fetch('/api/sync', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: saved
+            });
+          } catch (e) {}
+        }
+      }
       const res = await fetch('/api/state');
       const data = await res.json();
       cachedState = data;
+      saveLocal(data);
 
       const totalDays = parseInt(data.challenge_days || 15, 10);
       document.getElementById('sprintTitle').innerHTML = `${data.challenge_name.replace('Sprint', '<span>Sprint</span>')}`;
@@ -1014,7 +1033,7 @@ HTML_TEMPLATE = """
       });
     }
 
-    fetchState().then(() => setTimeout(() => startTour(false), 600));
+    fetchState(true).then(() => setTimeout(() => startTour(false), 600));
   </script>
 </body>
 </html>
@@ -1031,6 +1050,20 @@ def get_state():
     data = load_state()
     data["linkedin_draft"] = generate_linkedin_draft(data)
     return jsonify(data)
+
+
+@app.route("/api/sync", methods=["POST"])
+def sync_state():
+    data = request.json
+    if not data or "tasks" not in data:
+        return jsonify({"ok": False}), 400
+    today_str = date.today().isoformat()
+    if data.get("current_day") != today_str:
+        for t in data.get("tasks", []):
+            t["done"] = False
+        data["current_day"] = today_str
+    save_state(data)
+    return jsonify({"ok": True})
 
 
 @app.route("/api/preset", methods=["POST"])
